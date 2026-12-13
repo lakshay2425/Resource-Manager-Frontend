@@ -35,6 +35,8 @@ axiosInstance.interceptors.response.use(
   (response) => response,
   async (error) => {
     const status = error.response?.status;
+    const isAuthLifecycleRequest =
+      /\/auth\/(?:exchange|session|logout)(?:[/?#]|$)/.test(error.config?.url ?? '');
 
     if (error.response?.data?.code === 'USERNAME_SETUP_REQUIRED') {
       notifyUsernameSetupRequired(error.response.data.suggestedUsername);
@@ -46,7 +48,7 @@ axiosInstance.interceptors.response.use(
       return Promise.reject(error);
     }
 
-    if (isPlanSessionInvalid(error)) {
+    if (!isAuthLifecycleRequest && isPlanSessionInvalid(error)) {
       if (!error.config?._planRetry) {
         error.config._planRetry = true;
         try {
@@ -59,7 +61,10 @@ axiosInstance.interceptors.response.use(
       }
     }
 
-    if (isTokenAuthFailure(error) || (status === 401 && isPlanSessionInvalid(error))) {
+    if (
+      !isAuthLifecycleRequest &&
+      (isTokenAuthFailure(error) || (status === 401 && isPlanSessionInvalid(error)))
+    ) {
       notifyTokenAuthFailure();
     }
 

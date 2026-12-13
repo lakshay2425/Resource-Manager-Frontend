@@ -1,7 +1,10 @@
 import { createContext, useState, useEffect, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
 import toast from 'react-hot-toast';
-import { getUserAccountStatus, logoutResourceHubSession } from '../api/usersApi.js';
+import {
+  logoutResourceHubSession,
+  verifyResourceHubSession,
+} from '../api/usersApi.js';
 import { registerTokenAuthFailureHandler } from '../utilis/authSession.js';
 import {
   registerUsernameSetupRequiredHandler,
@@ -87,9 +90,23 @@ export const AuthProvider = ({ children }) => {
   }, [openUsernameSetup]);
 
   const checkAuthStatus = async () => {
+    const logoutAfterVerificationFailure = async () => {
+      try {
+        await logoutResourceHubSession();
+      } catch (logoutError) {
+        console.error(
+          'Resource Hub logout after session verification failure failed.',
+          logoutError?.response?.status
+        );
+      } finally {
+        clearSession();
+      }
+    };
+
     try {
-      const account = await getUserAccountStatus();
-      if (account?.exists && account.email) {
+      const session = await verifyResourceHubSession();
+      const account = session?.user;
+      if (session?.authenticated && account?.email) {
         const stored = readStoredUserInfo();
         const resolvedName = account.name ?? stored?.name ?? '';
         const resolvedUsername = account.username ?? '';
@@ -112,15 +129,14 @@ export const AuthProvider = ({ children }) => {
           setIsUsernameSetupOpen(true);
         }
       } else {
-        clearSession();
+        await logoutAfterVerificationFailure();
       }
     } catch (error) {
       const status = error?.response?.status;
-      if ([400, 401, 404].includes(status)) {
-        clearSession();
-      } else {
+      if (![400, 401, 404].includes(status)) {
         console.error('Failed to restore Resource Hub session.', status);
       }
+      await logoutAfterVerificationFailure();
     } finally {
       setIsLoading(false);
     }

@@ -3,12 +3,10 @@ import { Link, useNavigate } from 'react-router-dom';
 import { Plus, X, Loader2, ArrowLeft } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { useCreateCollection } from '../hooks/useCollections.js';
-import { useEnsureLocalUser } from '../hooks/useLocalUser.js';
 import { newCollectionIdempotencyKey } from '../utilis/idempotency.js';
 import { getCollectionErrorMessage } from '../utilis/collectionErrors.js';
 import { isPlanLimitError, getPlanLimitMessage } from '../utilis/planErrors.js';
 import PlanLimitBanner from '../components/PlanLimitBanner.jsx';
-import { useLocalStorageState } from '../hooks/useLocalStorage.js';
 import { getCollectionPath } from '../utilis/collectionUrls.js';
 import { AuthContext } from '../context/AuthContext.jsx';
 import { isUsernameSetupRequiredError } from '../utilis/usernameSetup.js';
@@ -17,7 +15,6 @@ const MAX_STATUSES = 5;
 
 export default function CreateCollection() {
   const navigate = useNavigate();
-  const [userInfo] = useLocalStorageState('userInfo', null);
   const { username } = useContext(AuthContext);
   const idempotencyKeyRef = useRef(newCollectionIdempotencyKey());
 
@@ -29,7 +26,6 @@ export default function CreateCollection() {
   const [useStatuses, setUseStatuses] = useState(false);
   const [planLimitError, setPlanLimitError] = useState('');
 
-  const { mutateAsync: ensureUser, isPending: isEnsuringUser } = useEnsureLocalUser();
   const { mutateAsync: createCollection, isPending: isCreating } = useCreateCollection();
 
   const addStatus = () => {
@@ -66,12 +62,8 @@ export default function CreateCollection() {
       return;
     }
 
-    const displayName = userInfo?.name || userInfo?.username || 'ResourceHub User';
-
     try {
       setPlanLimitError('');
-      await ensureUser({ name: displayName });
-
       const result = await createCollection({
         name: trimmedName,
         description: description.trim() || undefined,
@@ -104,7 +96,7 @@ export default function CreateCollection() {
     }
   };
 
-  const isSubmitting = isEnsuringUser || isCreating;
+  const isSubmitting = isCreating;
 
   return (
     <div className="min-h-screen bg-stone-50">
