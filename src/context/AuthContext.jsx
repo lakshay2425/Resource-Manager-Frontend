@@ -122,7 +122,7 @@ export const AuthProvider = ({ children }) => {
           username: resolvedUsername,
         }));
         if (
-          !account.usernameConfigured &&
+          !account.username &&
           sessionStorage.getItem('rh_username_setup_dismissed') !== 'true'
         ) {
           setSuggestedUsername(account.suggestedUsername ?? '');

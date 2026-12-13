@@ -67,7 +67,7 @@ export const useGoogleAuth = () => {
       setIsAuthenticated(true);
       setPlan(exchangeResult.plan ?? "free");
 
-      if (!account.usernameConfigured) {
+      if (!account.username) {
         openUsernameSetup(account.suggestedUsername);
       }
 
