@@ -5,7 +5,7 @@ import { AuthContext } from '../context/AuthContext.jsx';
 import toast from 'react-hot-toast';
 import axios from 'axios';
 import { useLocalStorageState } from './useLocalStorage.js';
-import { ensureLocalUser } from '../api/usersApi.js';
+import { exchangeAuthToken } from '../api/usersApi.js';
 
 export const useGoogleAuth = () => {
   const {
@@ -13,6 +13,9 @@ export const useGoogleAuth = () => {
     setGmail,
     setName,
     setUsername,
+    setPlan,
+    setIsLoading,
+    clearSession,
     openUsernameSetup,
   } = useContext(AuthContext);
   const authService = import.meta.env.VITE_AUTH_URL;
@@ -21,56 +24,66 @@ export const useGoogleAuth = () => {
   const [user, setUser] = useLocalStorageState('userInfo', null);
 
   const googleResponse = async (authResult) => {
+    setIsLoading(true);
     try {
-      let result;
       const businessName = 'Resource Manager';
-      if (authResult['code']) {
-        result = await axios.get(
-          `${authService}/auth/google/callback?code=${authResult['code']}&businessName=${businessName}`,
-          {
-            withCredentials: true,
-          }
-        );
+      if (!authResult?.code) {
+        clearSession();
+        setUser(null);
+        toast.error('Unable to complete sign-in. Please try again.');
+        return;
       }
-      if (result.status == 200 || result.status == 201) {
-        const { name, email, profileImage } = result.data.userInfo;
 
-        setUser({
-          profilePic: profileImage,
-          username: '',
-          name,
-        });
-        setGmail(email);
-        setName(name ?? '');
-        setUsername('');
-        setIsAuthenticated(true);
+      const callbackResponse = await axios.get(
+        `${authService}/auth/google/callback?code=${authResult.code}&businessName=${businessName}`,
+        { withCredentials: true }
+      );
+      const { authToken, userInfo } = callbackResponse.data ?? {};
 
-        try {
-          const account = await ensureLocalUser({ name });
-          const localUsername = account.username ?? '';
-          setUsername(localUsername);
-          setUser({
-            profilePic: profileImage,
-            username: localUsername,
-            name,
-          });
-          if (!account.usernameConfigured) {
-            openUsernameSetup(account.suggestedUsername);
-          }
-        } catch (signupError) {
-          const status = signupError?.response?.status;
-          if (status !== 409) {
-            console.error('Local user signup failed:', signupError);
-            toast.error('Could not finish account setup. Some features may not work.');
-          }
-        }
-
-        toast.success('LoggedIn Successfully');
-        navigate('/');
+      if (!authToken || typeof authToken !== 'string') {
+        clearSession();
+        setUser(null);
+        toast.error('Unable to complete sign-in. Please try again.');
+        return;
       }
+
+      const exchangeResult = await exchangeAuthToken({
+        token: authToken,
+        name: userInfo?.name,
+      });
+      const account = exchangeResult?.user;
+      if (!account?.id || !account.email) {
+        throw new Error('Resource Hub authentication response was incomplete.');
+      }
+
+      const name = account.name ?? userInfo.name ?? '';
+      const profileImage = userInfo.profileImage;
+      const localUsername = account.username ?? '';
+
+      setUser({ profilePic: profileImage, username: localUsername, name });
+      setGmail(account.email);
+      setName(name);
+      setUsername(localUsername);
+      setIsAuthenticated(true);
+      setPlan(exchangeResult.plan ?? "free");
+
+      if (!account.usernameConfigured) {
+        openUsernameSetup(account.suggestedUsername);
+      }
+
+      toast.success('LoggedIn Successfully');
+      navigate('/');
     } catch (error) {
-      console.error(error);
-      toast.error('Something went wrong!');
+      const status = error?.response?.status;
+      console.error('Resource Hub authentication failed.', status);
+      const message = [400, 401, 404].includes(status)
+        ? error.response?.data?.message ?? 'Unable to complete sign-in. Please try again.'
+        : 'Something went wrong!';
+      clearSession();
+      setUser(null);
+      toast.error(message);
+    } finally {
+      setIsLoading(false);
     }
   };
 

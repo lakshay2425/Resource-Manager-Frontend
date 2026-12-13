@@ -357,7 +357,7 @@ Shared helpers live in `src/utilis/resourceErrors.js`. Other error statuses keep
 
 ### **Google OAuth Integration**
 
-Seamless authentication flow with error handling:
+The existing Google OAuth popup calls the centralized Auth Service, then exchanges its in-memory `authToken` and profile name once with Resource Hub at `/auth/exchange`. The token is not persisted in browser storage; Resource Hub sets the HTTP-only auth and signed plan cookies. Authenticated API requests include credentials.
 
 ```jsx
 const { handleGoogleLogin } = useGoogleAuth();

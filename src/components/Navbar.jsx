@@ -10,10 +10,10 @@ import {
 } from 'lucide-react';
 import { AuthContext } from '../context/AuthContext.jsx';
 import { useNavigate, Link, useLocation } from 'react-router-dom';
-import axios from 'axios';
 import toast from 'react-hot-toast';
 import { useGoogleAuth } from '../hooks/useGoogleOAuth.js';
 import { useLocalStorageState } from '../hooks/useLocalStorage.js';
+import { logoutResourceHubSession } from '../api/usersApi.js';
 import useSectionNavigation from '../hooks/useNavigation.js';
 import { useOfflineGuard } from '../hooks/useOfflineGuard.js';
 import {
@@ -30,12 +30,11 @@ const Navbar = () => {
   const [scrolled, setScrolled] = useState(false);
   const profileRef = useRef(null);
   const [user, setUser] = useLocalStorageState('userInfo', null);
-  const { setIsAuthenticated, isAuthenticated, setGmail, gmail } = useContext(AuthContext);
+  const { setIsAuthenticated, isAuthenticated, setGmail, setPlan, gmail } = useContext(AuthContext);
   const { handleGoogleLogin } = useGoogleAuth();
   const navigateToSection = useSectionNavigation();
   const location = useLocation();
 
-  const authService = import.meta.env.VITE_AUTH_URL;
   const navigate = useNavigate();
   const { guardWrite, writeDisabled } = useOfflineGuard();
 
@@ -70,17 +69,14 @@ const Navbar = () => {
   const handleLogout = async () => {
     if (!guardWrite()) return;
 
-    const response = await axios.post(`${authService}/users/logout`, null, {
-      withCredentials: true,
-    });
-    if (response.status === 200) {
-      setUser(null);
-      setIsAuthenticated(false);
-      setGmail('');
-      navigate('/');
-      toast.success('Logged out successfully');
-      closeProfile();
-    }
+    await logoutResourceHubSession();
+    setUser(null);
+    setIsAuthenticated(false);
+    setGmail('');
+    setPlan(null);
+    navigate('/');
+    toast.success('Logged out successfully');
+    closeProfile();
   };
 
   const isPricingActive = location.pathname === '/pricing';

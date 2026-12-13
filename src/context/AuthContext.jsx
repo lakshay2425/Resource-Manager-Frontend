@@ -1,8 +1,7 @@
 import { createContext, useState, useEffect, useCallback } from 'react';
-import axios from 'axios';
 import { useNavigate } from 'react-router-dom';
 import toast from 'react-hot-toast';
-import { syncPlanCookie } from '../api/usersApi.js';
+import { getUserAccountStatus, logoutResourceHubSession } from '../api/usersApi.js';
 import { registerTokenAuthFailureHandler } from '../utilis/authSession.js';
 import {
   registerUsernameSetupRequiredHandler,
@@ -27,6 +26,7 @@ export const AuthProvider = ({ children }) => {
   const [gmail, setGmail] = useState('');
   const [name, setName] = useState('');
   const [username, setUsername] = useState('');
+  const [plan, setPlan] = useState(null);
   const [isLoading, setIsLoading] = useState(true);
   const [isUsernameSetupOpen, setIsUsernameSetupOpen] = useState(false);
   const [suggestedUsername, setSuggestedUsername] = useState('');
@@ -37,6 +37,7 @@ export const AuthProvider = ({ children }) => {
     setGmail('');
     setName('');
     setUsername('');
+    setPlan(null);
     setIsUsernameSetupOpen(false);
   }, []);
 
@@ -66,11 +67,9 @@ export const AuthProvider = ({ children }) => {
 
   const handleTokenAuthFailure = useCallback(async () => {
     try {
-      await axios.post(`${import.meta.env.VITE_AUTH_URL}/users/logout`, null, {
-        withCredentials: true,
-      });
+      await logoutResourceHubSession();
     } catch (error) {
-      console.error('Logout after auth failure failed:', error);
+      console.error('Resource Hub logout after auth failure failed.', error?.response?.status);
     } finally {
       clearSession();
       navigate('/');
@@ -89,42 +88,39 @@ export const AuthProvider = ({ children }) => {
 
   const checkAuthStatus = async () => {
     try {
-      const apiResponse = await axios.get(`${import.meta.env.VITE_AUTH_URL}/auth/google/verify`, {
-        withCredentials: true,
-      });
-      if (apiResponse.status === 200 && apiResponse.data.userInfo.userEmail) {
+      const account = await getUserAccountStatus();
+      if (account?.exists && account.email) {
         const stored = readStoredUserInfo();
-        const authInfo = apiResponse.data.userInfo;
-        const resolvedName = stored?.name ?? authInfo.name ?? '';
+        const resolvedName = account.name ?? stored?.name ?? '';
+        const resolvedUsername = account.username ?? '';
 
         setIsAuthenticated(true);
-        setGmail(authInfo.userEmail);
+        setGmail(account.email);
         setName(resolvedName);
-
-        try {
-          const account = await syncPlanCookie({ name: resolvedName });
-          const resolvedUsername = account?.username ?? '';
-          setUsername(resolvedUsername);
-          localStorage.setItem('userInfo', JSON.stringify({
-            ...(stored ?? {}),
-            name: resolvedName,
-            username: resolvedUsername,
-          }));
-          if (
-            !account?.usernameConfigured &&
-            sessionStorage.getItem('rh_username_setup_dismissed') !== 'true'
-          ) {
-            setSuggestedUsername(account?.suggestedUsername ?? '');
-            setIsUsernameSetupOpen(true);
-          }
-        } catch (syncError) {
-          console.error('Plan cookie sync failed on session restore:', syncError);
+        setUsername(resolvedUsername);
+        setPlan(account.plan ?? "free");
+        localStorage.setItem('userInfo', JSON.stringify({
+          ...(stored ?? {}),
+          name: resolvedName,
+          username: resolvedUsername,
+        }));
+        if (
+          !account.usernameConfigured &&
+          sessionStorage.getItem('rh_username_setup_dismissed') !== 'true'
+        ) {
+          setSuggestedUsername(account.suggestedUsername ?? '');
+          setIsUsernameSetupOpen(true);
         }
       } else {
         clearSession();
       }
     } catch (error) {
-      console.error('Faled to verify', error.message);
+      const status = error?.response?.status;
+      if ([400, 401, 404].includes(status)) {
+        clearSession();
+      } else {
+        console.error('Failed to restore Resource Hub session.', status);
+      }
     } finally {
       setIsLoading(false);
     }
@@ -145,6 +141,8 @@ export const AuthProvider = ({ children }) => {
     setName,
     username,
     setUsername,
+    plan,
+    setPlan,
     setIsAuthenticated,
     clearSession,
     openUsernameSetup,

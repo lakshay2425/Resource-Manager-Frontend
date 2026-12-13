@@ -1,5 +1,15 @@
 import axiosInstance from '../utilis/Axios.jsx';
 
+export const exchangeAuthToken = async ({ token, name }) => {
+  const { data } = await axiosInstance.post("/auth/exchange", { token, name });
+  return data;
+};
+
+export const logoutResourceHubSession = async () => {
+  const { data } = await axiosInstance.post("/auth/logout", null);
+  return data;
+};
+
 const readStoredProfile = () => {
   try {
     const item = localStorage.getItem('userInfo');
