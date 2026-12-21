@@ -31,7 +31,7 @@ export default function PublicResourcesPage() {
       } else {
         setIsLoading(true);
       }
-      const response = await axiosInstance.get("/resources/public-resources");
+      const response = await axiosInstance.get("/resources/publicResources");
       setResources(response.data.data || []);
     } catch (error) {
       console.error('Error fetching resources:', error);
