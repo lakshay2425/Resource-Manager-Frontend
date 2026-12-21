@@ -2,7 +2,7 @@
 
 User-agent: *
 Allow: /
-Allow: /publicResources
+Allow: /public-resources
 Allow: /collections/public
 Allow: /collections/*/*
 
@@ -22,19 +22,19 @@ Disallow: /offline
 User-agent: GPTBot
 Allow: /llm.txt
 Allow: /
-Allow: /publicResources
+Allow: /public-resources
 Allow: /collections/public
 
 User-agent: ChatGPT-User
 Allow: /llm.txt
 Allow: /
-Allow: /publicResources
+Allow: /public-resources
 Allow: /collections/public
 
 User-agent: Claude-Web
 Allow: /llm.txt
 Allow: /
-Allow: /publicResources
+Allow: /public-resources
 Allow: /collections/public
 
 User-agent: Google-Extended

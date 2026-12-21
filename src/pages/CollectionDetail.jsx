@@ -369,9 +369,13 @@ export default function CollectionDetail() {
               {!isOwner && collection.owner?.name && (
                 <p className="text-sm text-stone-500 mt-2">
                   by{' '}
-                  <span className="font-medium text-stone-700">
-                    {collection.owner.username ? `@${collection.owner.username}` : collection.owner.name}
-                  </span>
+                  {collection.owner.username ? (
+                    <Link to={`/${collection.owner.username}`} className="font-medium text-stone-700 hover:text-slate-700 hover:underline">
+                      @{collection.owner.username}
+                    </Link>
+                  ) : (
+                    <span className="font-medium text-stone-700">{collection.owner.name}</span>
+                  )}
                 </p>
               )}
               {itemStatuses.length > 0 && (

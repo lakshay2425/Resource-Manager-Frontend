@@ -55,7 +55,7 @@ const NotFound = () => {
           </button>
 
           <button
-            onClick={() => navigate('/publicResources')}
+            onClick={() => navigate('/public-resources')}
             className="w-full btn-secondary"
           >
             <Layers className="w-4 h-4" />

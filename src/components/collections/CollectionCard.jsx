@@ -72,15 +72,19 @@ export default function CollectionCard({
           </span>
         </div>
 
-        {showOwner && collection.owner?.name && (
-          <p className="mt-3 text-xs text-stone-500">
-            by{' '}
-            <span className="font-medium text-stone-700">
-              {collection.owner.username ? `@${collection.owner.username}` : collection.owner.name}
-            </span>
-          </p>
-        )}
       </Link>
+      {showOwner && collection.owner?.name && (
+        <p className="px-4 pb-4 sm:px-6 sm:pb-6 -mt-2 text-xs text-stone-500">
+          by{' '}
+          {collection.owner.username ? (
+            <Link to={`/${collection.owner.username}`} className="font-medium text-stone-700 hover:text-slate-700 hover:underline">
+              @{collection.owner.username}
+            </Link>
+          ) : (
+            <span className="font-medium text-stone-700">{collection.owner.name}</span>
+          )}
+        </p>
+      )}
     </article>
   );
 }

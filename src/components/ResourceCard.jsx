@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { Bookmark, ExternalLink, Edit3, Trash2, Globe, Lock, ChevronUp, ChevronDown } from 'lucide-react';
-import { useNavigate } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { CategoryIcon } from '../utilis/getCategoryIcon.jsx';
 import { getInitials } from '../utilis/getInitials.js';
 import { handleBookmark } from '../utilis/handleBookmark.js';
@@ -198,7 +198,13 @@ export default function ResourceCard({
             <span className="text-white text-xs font-semibold">{getInitials(resource.email, resource.username)}</span>
           </div>
           <div className="min-w-0">
-            <p className="text-sm font-medium text-stone-800 truncate">{resource.username ? resource.username : ownerName ?? resource.email}</p>
+            {resource.username ? (
+              <Link to={`/${resource.username}`} className="text-sm font-medium text-stone-800 hover:text-slate-700 hover:underline truncate block">
+                @{resource.username}
+              </Link>
+            ) : (
+              <p className="text-sm font-medium text-stone-800 truncate">{ownerName ?? resource.email}</p>
+            )}
             <p className="text-xs text-stone-500">{ownerSubtitle}</p>
           </div>
         </div>

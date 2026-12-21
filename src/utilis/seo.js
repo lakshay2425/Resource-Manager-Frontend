@@ -14,7 +14,7 @@ export const PUBLIC_ROUTES = {
     description: DEFAULT_DESCRIPTION,
   },
   publicResources: {
-    path: '/publicResources',
+    path: '/public-resources',
     title: 'Public Resources — Discover Community Links | ResourceHub',
     description:
       'Browse public resources shared by the ResourceHub community. Find curated links, tools, and learning materials by category and tag.',
@@ -129,7 +129,7 @@ export const getWebsiteJsonLd = () => ({
     '@type': 'SearchAction',
     target: {
       '@type': 'EntryPoint',
-      urlTemplate: `${SITE_URL}/publicResources?q={search_term_string}`,
+      urlTemplate: `${SITE_URL}/public-resources?q={search_term_string}`,
     },
     'query-input': 'required name=search_term_string',
   },
