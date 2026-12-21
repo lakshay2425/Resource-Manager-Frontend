@@ -45,6 +45,15 @@ export default defineConfig(({ mode }) => {
           theme_color: '#1e293b',
           background_color: '#fafaf9',
           display: 'standalone',
+          share_target: {
+            action: '/share-target',
+            method: 'GET',
+            params: {
+              title: 'title',
+              text: 'text',
+              url: 'url',
+            },
+          },
           orientation: 'portrait-primary',
           scope: '/',
           start_url: '/',

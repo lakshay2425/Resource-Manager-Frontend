@@ -28,6 +28,7 @@ const CreateCollection = lazyWithOfflineFallback(() => import('./pages/CreateCol
 const CollectionDetail = lazyWithOfflineFallback(() => import('./pages/CollectionDetail.jsx'))
 const Pricing = lazyWithOfflineFallback(() => import('./pages/Pricing.jsx'))
 const PricingUpgrade = lazyWithOfflineFallback(() => import('./pages/PricingUpgrade.jsx'))
+const ShareTarget = lazyWithOfflineFallback(() => import('./pages/ShareTarget.jsx'))
 
 function App() {
   useEffect(() => {
@@ -64,6 +65,7 @@ function App() {
             <Routes>
               <Route path="/offline" element={<Offline />} />
               <Route path="/" element={<Home />} />
+              <Route path="/share-target" element={<ShareTarget />} />
               <Route path="/publicResources" element={<PublicResources />} />
               <Route path="/pricing" element={<Pricing />} />
               <Route path="/pricing/upgrade" element={<PricingUpgrade />} />

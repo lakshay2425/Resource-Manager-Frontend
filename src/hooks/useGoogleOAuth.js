@@ -6,6 +6,7 @@ import toast from 'react-hot-toast';
 import axios from 'axios';
 import { useLocalStorageState } from './useLocalStorage.js';
 import { exchangeAuthToken } from '../api/usersApi.js';
+import { getPendingResourceCapture } from '../utilis/shareCapture.js';
 
 export const useGoogleAuth = () => {
   const {
@@ -72,7 +73,7 @@ export const useGoogleAuth = () => {
       }
 
       toast.success('LoggedIn Successfully');
-      navigate('/');
+      navigate(getPendingResourceCapture() ? '/createResource' : '/');
     } catch (error) {
       const status = error?.response?.status;
       console.error('Resource Hub authentication failed.', status);

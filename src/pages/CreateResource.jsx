@@ -19,6 +19,7 @@ import {
 } from '../utilis/resourceErrors.js';
 import { isPlanLimitError, getPlanLimitMessage } from '../utilis/planErrors.js';
 import PlanLimitBanner from '../components/PlanLimitBanner.jsx';
+import { clearPendingResourceCapture, getPendingResourceCapture } from '../utilis/shareCapture.js';
 
 const isValidUrl = (string) => {
   try {
@@ -31,9 +32,9 @@ const isValidUrl = (string) => {
 
 export default function ResourceCreationForm() {
   const navigate = useNavigate();
-  const [formData, setFormData] = useState({
-    name: '',
-    link: '',
+  const [formData, setFormData] = useState(() => {
+    const pendingCapture = getPendingResourceCapture();
+    return { name: pendingCapture?.name ?? '', link: pendingCapture?.link ?? '' };
   });
 
   const [errors, setErrors] = useState({});
@@ -100,6 +101,7 @@ export default function ResourceCreationForm() {
         link: formData.link.trim(),
       });
       if (response.status === 201) {
+        clearPendingResourceCapture();
         toast.success(response.data?.message || "Resource created successfully");
         setSubmitSuccess(true);
         setFormData({ name: '', link: '' });
