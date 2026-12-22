@@ -10,8 +10,9 @@ import PlanLimitBanner from '../components/PlanLimitBanner.jsx';
 import { getCollectionPath } from '../utilis/collectionUrls.js';
 import { AuthContext } from '../context/AuthContext.jsx';
 import { isUsernameSetupRequiredError } from '../utilis/usernameSetup.js';
+import { MAX_COLLECTION_STATUSES, COLLECTION_STATUS_LIMIT_MESSAGE } from '../constants/collectionStatuses.js';
 
-const MAX_STATUSES = 5;
+const MAX_STATUSES = MAX_COLLECTION_STATUSES;
 
 export default function CreateCollection() {
   const navigate = useNavigate();
@@ -32,7 +33,7 @@ export default function CreateCollection() {
     const trimmed = statusInput.trim();
     if (!trimmed) return;
     if (itemStatuses.length >= MAX_STATUSES) {
-      toast.error('You can add up to 5 status labels.');
+      toast.error(COLLECTION_STATUS_LIMIT_MESSAGE);
       return;
     }
     if (itemStatuses.some((s) => s.toLowerCase() === trimmed.toLowerCase())) {
@@ -58,7 +59,7 @@ export default function CreateCollection() {
 
     const cleanedStatuses = itemStatuses.map((s) => s.trim()).filter(Boolean);
     if (useStatuses && (cleanedStatuses.length < 1 || cleanedStatuses.length > MAX_STATUSES)) {
-      toast.error('Add between 1 and 5 non-empty status labels, or turn off workflow statuses.');
+      toast.error(`Add between 1 and ${MAX_STATUSES} non-empty status labels, or turn off workflow statuses.`);
       return;
     }
 
@@ -155,7 +156,7 @@ export default function CreateCollection() {
                   className="rounded border-stone-300"
                 />
                 Add workflow statuses
-                <span className="text-stone-400 font-normal">(optional, 1–5 labels)</span>
+                <span className="text-stone-400 font-normal">(optional, 1–{MAX_STATUSES} labels)</span>
               </label>
 
               {useStatuses && (

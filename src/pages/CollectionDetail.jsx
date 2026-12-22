@@ -36,6 +36,7 @@ import { getCollectionPath, getCollectionShareUrl, getResourceId, formatUsername
 import { usePageSeo } from '../hooks/usePageSeo.js';
 import { isUsernameSetupRequiredError } from '../utilis/usernameSetup.js';
 import { buildPageTitle, getCollectionJsonLd, SITE_NAME } from '../utilis/seo.js';
+import { MAX_COLLECTION_STATUSES, COLLECTION_STATUS_LIMIT_MESSAGE } from '../constants/collectionStatuses.js';
 
 export default function CollectionDetail() {
   const { username, slug, id } = useParams();
@@ -169,6 +170,10 @@ export default function CollectionDetail() {
   };
 
   const handleStatusEdit = async (action, status) => {
+    if (action === 'add' && (collection?.item_statuses?.length ?? 0) >= MAX_COLLECTION_STATUSES) {
+      toast.error(COLLECTION_STATUS_LIMIT_MESSAGE);
+      return;
+    }
     const name = action === 'delete' ? null : window.prompt(action === 'add' ? 'New status name' : 'Rename status', status?.name ?? '');
     if (action !== 'delete' && !name?.trim()) return;
     if (action === 'delete' && !window.confirm(`Delete status "${status.name}"?`)) return;
@@ -178,7 +183,12 @@ export default function CollectionDetail() {
       else if (action === 'rename') await axiosInstance.patch(url, { name: name.trim() });
       else await axiosInstance.delete(url);
       await refetch();
-    } catch (err) { toast.error(getCollectionErrorMessage(err, 'Failed to update status.')); }
+    } catch (err) {
+      toast.error(err?.response?.data?.code === 'COLLECTION_STATUS_LIMIT_REACHED'
+        ? COLLECTION_STATUS_LIMIT_MESSAGE
+        : getCollectionErrorMessage(err, 'Failed to update status.'));
+      if (err?.response?.data?.code === 'COLLECTION_STATUS_LIMIT_REACHED') await refetch();
+    }
   };
 
   const handleRemoveItem = async (itemId) => {
@@ -459,7 +469,8 @@ export default function CollectionDetail() {
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-5 sm:py-8">
         {isOwner && (
           <section className="mb-6 p-4 bg-white border border-stone-200 rounded-xl" aria-label="Manage collection statuses">
-            <div className="flex items-center justify-between gap-3"><h2 className="font-semibold text-stone-800">Collection statuses</h2><button type="button" onClick={() => handleStatusEdit('add')} disabled={itemStatuses.length >= 5} className="text-sm text-slate-700 disabled:opacity-50">Add status</button></div>
+            <div className="flex items-center justify-between gap-3"><h2 className="font-semibold text-stone-800">Collection statuses</h2><button type="button" onClick={() => handleStatusEdit('add')} disabled={(collection.item_statuses?.length ?? 0) >= MAX_COLLECTION_STATUSES} className="text-sm text-slate-700 disabled:opacity-50">Add status</button></div>
+            {(collection.item_statuses?.length ?? 0) >= MAX_COLLECTION_STATUSES && <p className="mt-2 text-sm text-stone-500">{COLLECTION_STATUS_LIMIT_MESSAGE}</p>}
             <div className="mt-3 flex flex-wrap gap-2">{(collection.statuses ?? []).filter((status) => itemStatuses.includes(status.name)).map((status) => <div key={status.id} className="flex gap-2 items-center rounded-md bg-stone-100 px-3 py-2 text-sm"><span>{status.name}</span><button type="button" onClick={() => handleStatusEdit('rename', status)} className="text-slate-700">Edit</button><button type="button" onClick={() => handleStatusEdit('delete', status)} className="text-red-700">Delete</button></div>)}</div>
           </section>
         )}
