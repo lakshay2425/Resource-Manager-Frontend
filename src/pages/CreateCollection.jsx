@@ -111,7 +111,7 @@ export default function CreateCollection() {
             Create Collection
           </h1>
           <p className="text-stone-600 text-sm mb-6 sm:mb-8">
-            Group resources into an ordered list. Workflow statuses are optional and cannot be changed later.
+            Group resources into an ordered list. Workflow statuses are optional and can be changed later.
           </p>
 
           <form onSubmit={handleSubmit} className="space-y-6">
@@ -155,7 +155,7 @@ export default function CreateCollection() {
                   className="rounded border-stone-300"
                 />
                 Add workflow statuses
-                <span className="text-stone-400 font-normal">(optional, 1–5 labels, fixed after create)</span>
+                <span className="text-stone-400 font-normal">(optional, 1–5 labels)</span>
               </label>
 
               {useStatuses && (
