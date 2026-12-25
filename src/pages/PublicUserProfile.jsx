@@ -94,13 +94,27 @@ export default function PublicUserProfile() {
         ) : activeTab === 'resources' ? (
           <div className="grid md:grid-cols-2 xl:grid-cols-3 gap-5 items-start">
             {resources.map((resource) => (
-              <ResourceCard key={resource._id} resource={resource} showBookmark={isAuthenticated} titleAsLink />
+              <ResourceCard
+                key={resource._id}
+                resource={{ ...resource, username: profile.username, status: 'public' }}
+                ownerName={profile.name}
+                showBookmark={isAuthenticated}
+                titleAsLink
+              />
             ))}
           </div>
         ) : (
           <div className="grid md:grid-cols-2 xl:grid-cols-3 gap-5 items-start">
             {collections.map((collection) => (
-              <CollectionCard key={collection.id} collection={collection} showOwner />
+              <CollectionCard
+                key={collection.id}
+                collection={{
+                  ...collection,
+                  visibility: 'public',
+                  owner: { name: profile.name, username: profile.username },
+                }}
+                showOwner
+              />
             ))}
           </div>
         )}
