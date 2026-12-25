@@ -55,7 +55,7 @@ const HeroSection = () => {
               <ArrowRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" />
             </button>
             <button
-              onClick={() => navigate("/publicResources")}
+              onClick={() => navigate("/public-resources")}
               className="btn-secondary group"
             >
               <ExternalLink className="w-4 h-4" />

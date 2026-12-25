@@ -7,7 +7,7 @@ Site: https://resources.lakshaymahajan.com
 ## Public pages (indexable)
 
 - [Home](https://resources.lakshaymahajan.com/): Product landing — save links, organize with tags, share publicly or keep private.
-- [Public Resources](https://resources.lakshaymahajan.com/publicResources): Community-shared resource links browsable without login.
+- [Public Resources](https://resources.lakshaymahajan.com/public-resources): Community-shared resource links browsable without login.
 - [Public Collections](https://resources.lakshaymahajan.com/collections/public): Community-curated ordered lists of resources.
 - [Public Collection Detail](https://resources.lakshaymahajan.com/collections/{username}/{slug}): Individual public collection pages (dynamic URLs; discoverable via on-page links).
 

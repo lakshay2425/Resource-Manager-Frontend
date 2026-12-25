@@ -122,7 +122,7 @@ const Bookmarks = () => {
                 Start building your collection of valuable resources. Browse through available resources and save the ones you find useful.
               </p>
               <button
-                onClick={() => navigate("/publicResources")}
+                onClick={() => navigate("/public-resources")}
                 className="btn-primary"
               >
                 <span>Browse Resources</span>

@@ -1,5 +1,5 @@
 import { useEffect, useContext, Suspense, lazy } from 'react'
-import { Routes, Route } from 'react-router-dom'
+import { Routes, Route, Navigate } from 'react-router-dom'
 import { AuthContext } from './context/AuthContext.jsx'
 import Offline from './pages/Offline.jsx'
 import RouteErrorBoundary from './components/RouteErrorBoundary.jsx'
@@ -28,6 +28,7 @@ const CreateCollection = lazyWithOfflineFallback(() => import('./pages/CreateCol
 const CollectionDetail = lazyWithOfflineFallback(() => import('./pages/CollectionDetail.jsx'))
 const Pricing = lazyWithOfflineFallback(() => import('./pages/Pricing.jsx'))
 const PricingUpgrade = lazyWithOfflineFallback(() => import('./pages/PricingUpgrade.jsx'))
+const PublicUserProfile = lazyWithOfflineFallback(() => import('./pages/PublicUserProfile.jsx'))
 
 function App() {
   useEffect(() => {
@@ -64,7 +65,8 @@ function App() {
             <Routes>
               <Route path="/offline" element={<Offline />} />
               <Route path="/" element={<Home />} />
-              <Route path="/publicResources" element={<PublicResources />} />
+              <Route path="/public-resources" element={<PublicResources />} />
+              <Route path="/publicResources" element={<Navigate to="/public-resources" replace />} />
               <Route path="/pricing" element={<Pricing />} />
               <Route path="/pricing/upgrade" element={<PricingUpgrade />} />
               <Route
@@ -137,6 +139,7 @@ function App() {
 
               <Route path="/collections/id/:id" element={<CollectionDetail />} />
               <Route path="/collections/:username/:slug" element={<CollectionDetail />} />
+              <Route path="/:username" element={<PublicUserProfile />} />
               <Route
                 path="/collections"
                 element={

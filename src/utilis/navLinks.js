@@ -16,7 +16,7 @@ export const buildInPublicCollection = {
 
 export const discoverLinks = [
   {
-    href: '/publicResources',
+    href: '/public-resources',
     label: 'Community resources',
     icon: Home,
     description: 'Browse community resources',
