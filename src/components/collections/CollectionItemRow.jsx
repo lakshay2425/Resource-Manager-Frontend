@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { ExternalLink, GripVertical, Trash2, AlertTriangle, ChevronUp, ChevronDown } from 'lucide-react';
 import TagBadge from '../TagBadge.jsx';
 
@@ -8,6 +9,7 @@ export default function CollectionItemRow({
   isFirst,
   isLast,
   onStatusChange,
+  onTitleChange,
   onRemove,
   onMoveUp,
   onMoveDown,
@@ -17,6 +19,8 @@ export default function CollectionItemRow({
   isUpdating,
   isRemoving,
 }) {
+  const [editingTitle, setEditingTitle] = useState(false);
+  const [title, setTitle] = useState(item.resource_title ?? '');
   const resource = item.resource;
   const itemStatus = item.status || null;
   
@@ -80,8 +84,16 @@ export default function CollectionItemRow({
               className="text-lg font-semibold text-stone-900 leading-snug line-clamp-2"
               style={{ fontFamily: 'var(--font-display)' }}
             >
-              {resource.name}
+              {item.resource_title || resource.name}
             </h4>
+            {isOwner && (editingTitle ? (
+              <form onSubmit={async (event) => { event.preventDefault(); if (await onTitleChange(item.id, title.trim() || null)) setEditingTitle(false); }} className="flex flex-wrap gap-2">
+                <label className="sr-only" htmlFor={`title-${item.id}`}>Collection title</label>
+                <input id={`title-${item.id}`} value={title} onChange={(event) => setTitle(event.target.value)} maxLength={100} placeholder={resource.name} className="input flex-1 min-w-0" />
+                <button type="submit" disabled={isUpdating} className="text-sm font-medium text-slate-700">Save</button>
+                <button type="button" onClick={() => { setTitle(item.resource_title ?? ''); setEditingTitle(false); }} className="text-sm text-stone-500">Cancel</button>
+              </form>
+            ) : <button type="button" onClick={() => setEditingTitle(true)} className="text-sm text-slate-700 self-start hover:underline">Edit collection title</button>)}
             {resource.description?.trim() && (
               <p className="text-sm text-stone-600 leading-relaxed line-clamp-2">{resource.description}</p>
             )}
