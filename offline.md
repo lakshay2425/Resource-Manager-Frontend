@@ -10,9 +10,10 @@ ResourceHub PWA support covers three goals:
 |------|-------------|-------|
 | **Offline read access** | Yes | Cached app shell + previously fetched GET data |
 | **Installable app** | Yes | Web manifest + install prompt |
-| **Offline sync / write queue** | **No** | Writes are blocked while offline |
+| **Shared-link drafts** | Yes | Local IndexedDB drafts; explicit review and online submission only |
+| **General offline sync / write queue** | **No** | Server writes are blocked while offline |
 
-When offline, create, edit, delete, login, logout, and other write operations are rejected with a clear message. There is no background sync or mutation queue.
+When offline, create, edit, delete, login, logout, and other write operations are rejected with a clear message. There is no automatic background sync or general mutation queue. Shared-link drafts are a local-only exception; see the new share-target workflow below.
 
 ---
 
@@ -333,7 +334,7 @@ Open `http://localhost:4173` (or your preview URL).
 
 ## 10. Known limitations
 
-1. **No offline sync** — Changes made offline are not saved or replayed. Users must reconnect to write.
+1. **No offline sync** — General server changes made offline are not saved or replayed. Users must reconnect to write; shared-link drafts can still be captured locally.
 2. **Cache is visit-dependent** — Pages and API data are only available offline if previously loaded while online.
 3. **Auth does not work offline** — Google OAuth and the external auth service require network access.
 4. **iOS install is manual** — No custom install prompt; users use Safari's Add to Home Screen.
@@ -349,3 +350,28 @@ Open `http://localhost:4173` (or your preview URL).
 - `devOptions.enabled` in vite-plugin-pwa for local PWA testing during development
 - Intercept auth-service axios calls with the same offline write blocker
 - Background sync (only if product requirements change to support offline mutation queue)
+
+
+## 12. Share links from the device: local draft inbox
+
+Installed PWAs on platforms supporting Web Share Target can receive a link from the system Share menu. The manifest declares a POST target with title, text and URL fields. The Workbox-generated service worker imports `public/share-target-worker.js`, which handles that exact same-origin navigation POST locally, validates HTTP(S) links, and records a draft in IndexedDB before returning a 303 redirect to `/share/drafts`. Only a local UUID is in the redirect, not the shared title/URL; no backend resource is created by this handler. After the PWA shell has been precached, this capture also works offline. Platforms that do not support installed share targets can still use the normal Add Resource form.
+
+The draft inbox is available from the navigation menu, including while logged out. A fresh authenticated handoff attaches the draft to the verified account; offline/logged-out shares remain unclaimed and visible as guest drafts until the user explicitly claims or submits them to the displayed account. Sign-in is checked against the network-only session endpoint rather than a cached or localStorage identity. The first-party page stores edits with **Save draft**, so review the fields and save before leaving to sign in; initial shared content is already persisted. IndexedDB is device/browser-profile-local and can be cleared by the browser. Drafts are not a backup or a synced account record until submission succeeds.
+
+Each draft has a UUID, an idempotency key and state: pending, syncing, conflict or failed. Only an explicit submit requests `POST /api/resources/shared-drafts`, with the reviewed name/link, the expected account ID and the key in `Idempotency-Key`. A transactional 60-second local lease prevents parallel submissions from multiple tabs; interrupted leases recover to a retryable state. Network failures and unexpected responses are uncertain, so the original payload and key are retained and fields are frozen until confirmed or deliberately discarded. The server rechecks the expected account and supports replay. A 201 with `replayed:false` or 200 with `replayed:true` and a resource ID confirms the write; only then is the local draft removed automatically. Definite duplicate conflicts display the owned existing resource side by side; edit the local draft, use the existing resource, or discard the local draft with confirmation. Neither conflict choice deletes nor overwrites a server resource. Duplicate/mismatched payload keys are never automatically retried; changed content gets a new key only after a definite result or before the first attempt.
+
+Deploy the matching backend PR #28 and its additive migration before enabling this frontend. An older backend has no dedicated share-draft route, so this frontend does not fall back to the non-idempotent ordinary creation endpoint. Existing installed PWA clients may need to refresh or reinstall before the platform recognizes the new share target. Test actual OS integration on a supported Android/Chromium device before rollout; the browser smoke test invokes the same manifest POST navigation from a controlled page, not the device's native share panel or a real Google login.
+
+### Local verification
+
+```sh
+npm test
+# Use Playwright with its installed Chromium or a provided CHROMIUM_PATH.
+VITE_BACKEND_URL=http://127.0.0.1:4181/api \
+VITE_AUTH_URL=http://127.0.0.1:4181/api \
+VITE_FRONTEND_URL=http://127.0.0.1:4180 \
+VITE_GOOGLE_CLIENT_ID=dev-google-client-id.apps.googleusercontent.com npm run build
+node tests/browser-shared-drafts.mjs
+```
+
+The browser test starts temporary loopback-only static and mock API servers, enables the real generated service worker, and verifies local capture while online/offline, guest claim, account switch, conflict resolution, ambiguous replay, lease recovery and cross-tab guards at mobile and desktop widths. It never calls the production API or real Google authentication. Ordinary online resource/collection writes remain unchanged.

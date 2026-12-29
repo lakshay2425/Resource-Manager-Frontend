@@ -30,7 +30,7 @@ const Navbar = () => {
   const [scrolled, setScrolled] = useState(false);
   const profileRef = useRef(null);
   const [user, setUser] = useLocalStorageState('userInfo', null);
-  const { setIsAuthenticated, isAuthenticated, setGmail, setPlan, gmail } = useContext(AuthContext);
+  const { clearSession, isAuthenticated, gmail } = useContext(AuthContext);
   const { handleGoogleLogin } = useGoogleAuth();
   const navigateToSection = useSectionNavigation();
   const location = useLocation();
@@ -71,9 +71,7 @@ const Navbar = () => {
 
     await logoutResourceHubSession();
     setUser(null);
-    setIsAuthenticated(false);
-    setGmail('');
-    setPlan(null);
+    clearSession();
     navigate('/');
     toast.success('Logged out successfully');
     closeProfile();
@@ -273,6 +271,9 @@ const Navbar = () => {
                   Why ResourceHub
                 </button>
                 {renderDesktopDiscoverLinks()}
+                <Link to="/share/drafts" className={desktopLinkClass(location.pathname === '/share/drafts')}>
+                  Shared drafts
+                </Link>
                 <Link
                   to="/pricing"
                   className="px-4 py-2 text-sm font-medium text-stone-600 hover:text-stone-900 transition-colors"
@@ -391,6 +392,7 @@ const Navbar = () => {
                     Why ResourceHub
                   </button>
                   {renderMobileDiscoverLinks()}
+                  <Link to="/share/drafts" className={mobileLinkClass(location.pathname === '/share/drafts')}>Shared drafts</Link>
                   <Link to="/pricing" className={pricingLinkClass(isPricingActive)}>
                     Pricing
                   </Link>

@@ -1,7 +1,8 @@
-import { useEffect, useContext, Suspense, lazy } from 'react'
+import { useEffect, useContext, Suspense } from 'react'
 import { Routes, Route, Navigate } from 'react-router-dom'
 import { AuthContext } from './context/AuthContext.jsx'
 import Offline from './pages/Offline.jsx'
+import SharedDrafts from './pages/SharedDrafts.jsx'
 import RouteErrorBoundary from './components/RouteErrorBoundary.jsx'
 import { lazyWithOfflineFallback, registerOfflineChunkHandler } from './utilis/lazyWithOfflineFallback.js'
 
@@ -64,6 +65,8 @@ function App() {
           <Suspense fallback={<Spinner message={'Loading Resources...'} />}>
             <Routes>
               <Route path="/offline" element={<Offline />} />
+              <Route path="/share/drafts" element={<SharedDrafts />} />
+              <Route path="/share/receive" element={<Navigate to="/share/drafts" replace />} />
               <Route path="/" element={<Home />} />
               <Route path="/public-resources" element={<PublicResources />} />
               <Route path="/publicResources" element={<Navigate to="/public-resources" replace />} />

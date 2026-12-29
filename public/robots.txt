@@ -14,6 +14,7 @@ Disallow: /documents
 Disallow: /collections/new
 Disallow: /collections
 Disallow: /offline
+Disallow: /share/
 
 # Machine-readable site summary for LLM / AI crawlers
 # https://llmstxt.org/
