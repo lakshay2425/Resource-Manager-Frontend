@@ -660,3 +660,30 @@ For questions, support, or contributions, please:
 - 💬 Discussion: Start a GitHub Discussion
 
 *Never lose your precious resources again!*
+
+### Paginated lists (V1)
+
+The My Resources, Public Resources, Public Collections and Bookmarks views use
+the server's cursor-based listing API. Deploy the matching backend PR and its
+schema migration before this frontend PR. Lists are ordered newest first,
+fetch 20 at a time, and use **Load more** rather than numbered pages. Search
+matches names and descriptions; tag selections are separate ANY-match filters.
+Only owned resources/bookmarks have a Public/Private filter. The complete
+bookmark-ID lookup remains independent of the results list. The collection
+Add Resource picker also pages its resource lookup; collection ordering and
+Documents are unchanged.
+
+Run the dependency-free request controller tests with `npm test`. The
+optional mock-API browser smoke test uses Playwright:
+
+1. Install Playwright locally without changing package metadata if needed:
+   `npm install --no-save --package-lock=false playwright`, then
+   `npx playwright install chromium`.
+2. Build with the local environment variables in AGENTS.md (especially
+   `VITE_BACKEND_URL=http://localhost:3000/api`).
+3. Start `npm run preview -- --host 127.0.0.1 --port 5187`.
+4. Run `node tests/browser-smoke.mjs` (optionally set `CHROMIUM_PATH` for
+   an existing Chromium executable).
+
+The test intercepts API requests with synthetic data and does not require a
+live account or a database.

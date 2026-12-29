@@ -1,4 +1,6 @@
-import { useState, useEffect, useMemo } from 'react';
+import { useState, useEffect, useMemo, useContext } from 'react';
+import { AuthContext } from '../../context/AuthContext.jsx';
+import { useCursorList } from '../../hooks/useCursorList.js';
 import { X, Loader2, Search, AlertCircle } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { newItemIdempotencyKey } from '../../utilis/idempotency.js';
@@ -13,7 +15,6 @@ import {
 } from '../../utilis/resourceErrors.js';
 
 export default function AddItemModal({
-  resources,
   existingResourceIds = new Set(),
   itemStatuses = [],
   isStatusRequired = false,
@@ -24,7 +25,9 @@ export default function AddItemModal({
   isCreatingAndAdding,
 }) {
   const [view, setView] = useState('search');
-  const [search, setSearch] = useState('');
+  const { gmail } = useContext(AuthContext);
+  const pages = useCursorList('mine', gmail);
+  const search = pages.search;
   const [selectedResourceId, setSelectedResourceId] = useState('');
   const [status, setStatus] = useState(isStatusRequired ? itemStatuses[0] ?? '' : '');
   const [idempotencyKey] = useState(() => newItemIdempotencyKey());
@@ -37,31 +40,17 @@ export default function AddItemModal({
   const [planLimitError, setPlanLimitError] = useState('');
 
   const availableResources = useMemo(
-    () => resources.filter((resource) => !existingResourceIds.has(resource._id)),
-    [resources, existingResourceIds]
+    () => pages.items.filter((resource) => !existingResourceIds.has(resource._id)),
+    [pages.items, existingResourceIds]
   );
-
-  const filteredResources = useMemo(() => {
-    const term = search.toLowerCase();
-    return availableResources.filter(
-      (resource) =>
-        resource.name?.toLowerCase().includes(term) ||
-        resource.description?.toLowerCase().includes(term) ||
-        resource.tags?.some((tag) => tag.toLowerCase().includes(term))
-    );
-  }, [availableResources, search]);
-
-  const showCreateCta =
-    view === 'search' &&
-    search.trim() &&
-    filteredResources.length === 0 &&
-    availableResources.length > 0;
+  const showCreateCta = view === 'search' && Boolean(search.trim()) &&
+    !pages.loading && !pages.error && !pages.hasMore && !pages.moreError && availableResources.length === 0;
 
   useEffect(() => {
-    if (selectedResourceId && !filteredResources.some((r) => r._id === selectedResourceId)) {
+    if (selectedResourceId && !availableResources.some((r) => r._id === selectedResourceId)) {
       setSelectedResourceId('');
     }
-  }, [filteredResources, selectedResourceId]);
+  }, [availableResources, selectedResourceId]);
 
   const handleSubmit = (e) => {
     e.preventDefault();
@@ -149,10 +138,11 @@ export default function AddItemModal({
     }
   };
 
-  const emptyMessage =
-    availableResources.length === 0
-      ? 'All your resources are already in this collection.'
-      : 'No resources match your search.';
+  const emptyMessage = pages.hasMore
+    ? 'No eligible resources on this page. Load more to keep looking.'
+    : search.trim()
+      ? 'No resources match your search.'
+      : 'No eligible resources remain. Search or create a new resource.';
 
   const createCtaLabel = looksLikeUrl(search)
     ? '+ Create and add this resource'
@@ -183,10 +173,9 @@ export default function AddItemModal({
               <input
                 type="text"
                 value={search}
-                onChange={(e) => setSearch(e.target.value)}
+                onChange={(e) => pages.setSearch(e.target.value)}
                 placeholder="Search your resources..."
                 className="input pl-10 w-full"
-                disabled={availableResources.length === 0}
               />
             </div>
 
@@ -197,17 +186,31 @@ export default function AddItemModal({
                 onChange={(e) => setSelectedResourceId(e.target.value)}
                 className="input w-full"
                 required
-                disabled={availableResources.length === 0}
+                disabled={pages.loading || Boolean(pages.error) || availableResources.length === 0}
               >
                 <option value="">Select a resource</option>
-                {filteredResources.map((resource) => (
+                {availableResources.map((resource) => (
                   <option key={resource._id} value={resource._id}>
                     {resource.name}
                   </option>
                 ))}
               </select>
-              {filteredResources.length === 0 && (
+              {pages.loading ? (
+                <p role="status" className="mt-2 motion-safe:animate-pulse bg-stone-100 rounded px-3 py-2 text-xs text-stone-500">Loading resources...</p>
+              ) : pages.error ? (
+                <div role="alert" className="mt-2 text-xs text-red-600">{pages.error}{' '}
+                  <button type="button" onClick={pages.retry} className="underline">Try again</button>
+                </div>
+              ) : availableResources.length === 0 && (
                 <p className="text-xs text-stone-500 mt-2">{emptyMessage}</p>
+              )}
+              {pages.moreError && (
+                <p role="alert" className="text-xs text-red-600 mt-2">{pages.moreError}</p>
+              )}
+              {pages.hasMore && (
+                <button type="button" className="btn-secondary mt-2" onClick={pages.loadMore} disabled={pages.loadingMore || pages.throttled}>
+                  {pages.loadingMore ? 'Loading...' : pages.moreError ? 'Retry loading more' : 'Load more resources'}
+                </button>
               )}
               {showCreateCta && (
                 <button
@@ -246,7 +249,7 @@ export default function AddItemModal({
               <button
                 type="submit"
                 className="flex-1 btn-primary justify-center"
-                disabled={isAdding || !selectedResourceId || availableResources.length === 0}
+                disabled={isAdding || pages.loading || Boolean(pages.error) || !selectedResourceId || !availableResources.some((resource) => resource._id === selectedResourceId)}
               >
                 {isAdding ? <Loader2 className="w-4 h-4 animate-spin" /> : 'Add to collection'}
               </button>
