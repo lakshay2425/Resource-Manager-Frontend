@@ -1,4 +1,4 @@
-import { createContext, useState, useEffect, useCallback } from 'react';
+import { createContext, useState, useEffect, useCallback, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import toast from 'react-hot-toast';
 import {
@@ -27,6 +27,8 @@ export const AuthProvider = ({ children }) => {
   const navigate = useNavigate();
   const [isAuthenticated, setIsAuthenticated] = useState(false);
   const [gmail, setGmail] = useState('');
+  const [userId, setUserId] = useState(null);
+  const verificationRef = useRef(0);
   const [name, setName] = useState('');
   const [username, setUsername] = useState('');
   const [plan, setPlan] = useState(null);
@@ -35,9 +37,12 @@ export const AuthProvider = ({ children }) => {
   const [suggestedUsername, setSuggestedUsername] = useState('');
 
   const clearSession = useCallback(() => {
+    verificationRef.current += 1;
     localStorage.removeItem('userInfo');
     setIsAuthenticated(false);
     setGmail('');
+    setUserId(null);
+    setIsLoading(false);
     setName('');
     setUsername('');
     setPlan(null);
@@ -90,6 +95,8 @@ export const AuthProvider = ({ children }) => {
   }, [openUsernameSetup]);
 
   const checkAuthStatus = async () => {
+    const verification = ++verificationRef.current;
+    setIsLoading(true);
     const logoutAfterVerificationFailure = async () => {
       try {
         await logoutResourceHubSession();
@@ -99,13 +106,17 @@ export const AuthProvider = ({ children }) => {
           logoutError?.response?.status
         );
       } finally {
-        clearSession();
+        if (verification === verificationRef.current) {
+          clearSession();
+          setIsLoading(false);
+        }
       }
     };
 
     try {
       const session = await verifyResourceHubSession();
       const account = session?.user;
+      if (verification !== verificationRef.current) return;
       if (session?.authenticated && account?.email) {
         const stored = readStoredUserInfo();
         const resolvedName = account.name ?? stored?.name ?? '';
@@ -113,12 +124,14 @@ export const AuthProvider = ({ children }) => {
 
         setIsAuthenticated(true);
         setGmail(account.email);
+        setUserId(typeof account.id === 'string' && account.id ? account.id : null);
         setName(resolvedName);
         setUsername(resolvedUsername);
         setPlan(account.plan ?? "free");
         localStorage.setItem('userInfo', JSON.stringify({
           ...(stored ?? {}),
           name: resolvedName,
+          accountId: account.id ?? null,
           username: resolvedUsername,
         }));
         if (
@@ -132,18 +145,31 @@ export const AuthProvider = ({ children }) => {
         await logoutAfterVerificationFailure();
       }
     } catch (error) {
+      if (verification !== verificationRef.current) return;
       const status = error?.response?.status;
       if (![400, 401, 404].includes(status)) {
         console.error('Failed to restore Resource Hub session.', status);
       }
       await logoutAfterVerificationFailure();
     } finally {
-      setIsLoading(false);
+      if (verification === verificationRef.current) setIsLoading(false);
     }
   };
 
   useEffect(() => {
     checkAuthStatus();
+    // A second tab can sign out or exchange the shared auth cookie. Recheck
+    // the real server session, never trust stored identity as authorization.
+    const accountChanged = (event) => {
+      if (event.key !== 'userInfo') return;
+      setUserId(null);
+      checkAuthStatus();
+    };
+    window.addEventListener('storage', accountChanged);
+    return () => {
+      verificationRef.current += 1;
+      window.removeEventListener('storage', accountChanged);
+    };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
@@ -153,6 +179,8 @@ export const AuthProvider = ({ children }) => {
     setIsLoading,
     gmail,
     setGmail,
+    userId,
+    setUserId,
     name,
     setName,
     username,

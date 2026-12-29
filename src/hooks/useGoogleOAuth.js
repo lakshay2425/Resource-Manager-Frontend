@@ -1,5 +1,5 @@
 import { useContext } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router-dom';
 import { useGoogleLogin } from '@react-oauth/google';
 import { AuthContext } from '../context/AuthContext.jsx';
 import toast from 'react-hot-toast';
@@ -11,6 +11,7 @@ export const useGoogleAuth = () => {
   const {
     setIsAuthenticated,
     setGmail,
+    setUserId,
     setName,
     setUsername,
     setPlan,
@@ -20,6 +21,7 @@ export const useGoogleAuth = () => {
   } = useContext(AuthContext);
   const authService = import.meta.env.VITE_AUTH_URL;
   const navigate = useNavigate();
+  const location = useLocation();
   // eslint-disable-next-line no-unused-vars
   const [user, setUser] = useLocalStorageState('userInfo', null);
 
@@ -60,8 +62,9 @@ export const useGoogleAuth = () => {
       const profileImage = userInfo.profileImage;
       const localUsername = account.username ?? '';
 
-      setUser({ profilePic: profileImage, username: localUsername, name });
+      setUser({ profilePic: profileImage, username: localUsername, name, accountId: account.id });
       setGmail(account.email);
+      setUserId(account.id);
       setName(name);
       setUsername(localUsername);
       setIsAuthenticated(true);
@@ -72,7 +75,7 @@ export const useGoogleAuth = () => {
       }
 
       toast.success('LoggedIn Successfully');
-      navigate('/');
+      navigate(location.pathname === '/share/drafts' ? '/share/drafts' : '/');
     } catch (error) {
       const status = error?.response?.status;
       console.error('Resource Hub authentication failed.', status);

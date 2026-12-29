@@ -687,3 +687,7 @@ optional mock-API browser smoke test uses Playwright:
 
 The test intercepts API requests with synthetic data and does not require a
 live account or a database.
+
+### Shared links (installed PWA)
+
+Use the supported device Share panel to send a link to ResourceHub. Review the local IndexedDB draft and explicitly submit after signing in; no automatic uploads. See [PWA implementation notes](offline.md#12-share-links-from-the-device-local-draft-inbox) for sync, manual conflict handling, rollout and tests. This feature requires backend PR #28 and its additive migration.

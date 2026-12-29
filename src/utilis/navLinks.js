@@ -5,6 +5,7 @@ import {
   Bookmark,
   FileText,
   PlusCircle,
+  Inbox,
 } from 'lucide-react';
 
 export const buildInPublicCollection = {
@@ -30,6 +31,12 @@ export const discoverLinks = [
 ];
 
 export const myLibraryLinks = [
+  {
+    href: '/share/drafts',
+    label: 'Shared drafts',
+    icon: Inbox,
+    description: 'Review links waiting on this device',
+  },
   {
     href: '/resources',
     label: 'My resources',

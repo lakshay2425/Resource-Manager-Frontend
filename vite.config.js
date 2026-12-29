@@ -19,7 +19,7 @@ export default defineConfig(({ mode }) => {
         {
           // Paginated lists must reflect the current query and authenticated account.
           // Never serve an older cached private page or mask a 429 with cached results.
-          urlPattern: new RegExp(`^${apiBasePattern}/(?:resources(?:/publicResources)?|collections/public|bookmarks(?:/ids)?)/?(?:[?]|$)`),
+          urlPattern: new RegExp(`^${apiBasePattern}/(?:resources(?:/publicResources)?|collections/public|bookmarks(?:/ids)?|auth/session)/?(?:[?]|$)`),
           handler: 'NetworkOnly',
         },
         {
@@ -58,6 +58,12 @@ export default defineConfig(({ mode }) => {
           orientation: 'portrait-primary',
           scope: '/',
           start_url: '/',
+          share_target: {
+            action: '/share/receive',
+            method: 'POST',
+            enctype: 'application/x-www-form-urlencoded',
+            params: { title: 'title', text: 'text', url: 'url' },
+          },
           icons: [
             {
               src: '/resourceManagerLogo.png',
@@ -78,6 +84,7 @@ export default defineConfig(({ mode }) => {
           ],
         },
         workbox: {
+          importScripts: ['share-target-worker.js'],
           globPatterns: ['**/*.{js,css,html,ico,png,svg,woff2,txt,xml}'],
           navigateFallback: '/index.html',
           navigateFallbackDenylist: [/^\/api\//, /^\/offline\.html$/],
