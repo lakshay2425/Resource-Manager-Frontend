@@ -1,4 +1,5 @@
 import { defineConfig, loadEnv } from 'vite'
+import process from 'node:process'
 import react from '@vitejs/plugin-react'
 import tailwindcss from '@tailwindcss/vite'
 import { VitePWA } from 'vite-plugin-pwa'
@@ -9,11 +10,20 @@ export default defineConfig(({ mode }) => {
   const backendUrl = env.VITE_BACKEND_URL || ''
   const backendOrigin = backendUrl.replace(/\/api\/?$/, '')
 
+  // Regexes are serialized into the generated service worker without relying on
+  // closures over Vite configuration variables.
+  const escapePattern = (value) => value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+  const apiBasePattern = escapePattern(backendUrl.replace(/\/$/, ''))
   const apiRuntimeCaching = backendOrigin
     ? [
         {
-          urlPattern: ({ request, url }) =>
-            request.method === 'GET' && url.href.startsWith(backendOrigin),
+          // Paginated lists must reflect the current query and authenticated account.
+          // Never serve an older cached private page or mask a 429 with cached results.
+          urlPattern: new RegExp(`^${apiBasePattern}/(?:resources(?:/publicResources)?|collections/public|bookmarks(?:/ids)?)/?(?:[?]|$)`),
+          handler: 'NetworkOnly',
+        },
+        {
+          urlPattern: new RegExp(`^${escapePattern(backendOrigin)}/`),
           handler: 'NetworkFirst',
           options: {
             cacheName: 'resourcehub-api-cache',

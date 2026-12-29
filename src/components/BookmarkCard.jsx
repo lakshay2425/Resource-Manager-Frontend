@@ -1,6 +1,5 @@
 import { useState } from "react";
 import { ExternalLink, User, Trash2, AlertTriangle, Loader2 } from "lucide-react";
-import { getCategoryColor } from "../utilis/getCategoryColor.js";
 import { CategoryIcon } from "../utilis/getCategoryIcon.jsx";
 import axiosInstance from "../utilis/Axios.jsx";
 import toast from "react-hot-toast";
@@ -14,16 +13,8 @@ const BookmarkCard = ({ bookmark, onRemoveBookmark }) => {
     try {
       setIsRemoving(true);
 
-      await axiosInstance.delete(`/bookmarks/${bookmark._id}`).then(() => toast.success("Bookmark removed successfully")).catch((err) => {
-        console.error("Failed to remove resource from bookmark list");
-        if (err.status === 403) {
-          toast.error("You're not authorized to perform this action")
-        } else if (err.status == 404) {
-          toast.error("Resource not found")
-        } else {
-          toast.error("Failed to remove bookmark")
-        }
-      });
+      await axiosInstance.delete(`/bookmarks/${bookmark._id}`);
+      toast.success("Bookmark removed successfully");
 
       if (onRemoveBookmark) {
         onRemoveBookmark(resource._id);
@@ -32,7 +23,10 @@ const BookmarkCard = ({ bookmark, onRemoveBookmark }) => {
       setShowDeleteModal(false);
     } catch (error) {
       console.error('Error removing bookmark:', error);
-      alert('Failed to remove bookmark. Please try again.');
+      const status = error.response?.status;
+      toast.error(status === 403 ? "You're not authorized to perform this action" :
+        status === 404 ? "Resource not found" : "Failed to remove bookmark. Please try again.");
+    } finally {
       setIsRemoving(false);
     }
   };

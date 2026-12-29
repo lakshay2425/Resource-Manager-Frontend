@@ -1,4 +1,4 @@
-import { useContext, useEffect, useMemo, useRef, useState } from 'react';
+import { useContext, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import {
   ArrowLeft,
@@ -43,7 +43,6 @@ export default function CollectionDetail() {
   const navigate = useNavigate();
   const { isAuthenticated } = useContext(AuthContext);
 
-  const [resources, setResources] = useState([]);
   const [showEditModal, setShowEditModal] = useState(false);
   const [showAddModal, setShowAddModal] = useState(false);
   const [showDeleteModal, setShowDeleteModal] = useState(false);
@@ -103,21 +102,6 @@ export default function CollectionDetail() {
   const { mutateAsync: updateItemStatus } = useUpdateCollectionItemStatus(collectionId, detailQueryKey);
   const { mutateAsync: removeItem } = useDeleteCollectionItem(collectionId, detailQueryKey);
   const { mutateAsync: reorderItems, isPending: isReordering } = useReorderCollectionItems(collectionId, detailQueryKey);
-
-  useEffect(() => {
-    if (!isOwner) return;
-
-    const fetchResources = async () => {
-      try {
-        const response = await axiosInstance.get('/resources');
-        setResources(response.data.data || []);
-      } catch (err) {
-        console.error('Failed to load resources for add-item flow', err);
-      }
-    };
-
-    fetchResources();
-  }, [isOwner]);
 
   const sortedItems = useMemo(() => {
     if (!collection?.items) return [];
@@ -220,30 +204,15 @@ export default function CollectionDetail() {
   };
 
   const handleCreateAndAdd = async (payload) => {
-    try {
-      const result = await createAndAddItem(payload);
+    const result = await createAndAddItem(payload);
 
-      if (result.status === 200) {
-        toast.success('Resource was already in this collection.');
-      } else {
-        toast.success('Resource created and added.');
-      }
-
-      if (result.item?.resource) {
-        const resource = result.item.resource;
-        const normalized = { ...resource, _id: getResourceId(resource) };
-        setResources((prev) => {
-          if (prev.some((r) => getResourceId(r) === getResourceId(normalized))) {
-            return prev;
-          }
-          return [...prev, normalized];
-        });
-      }
-
-      setShowAddModal(false);
-    } catch (err) {
-      throw err;
+    if (result.status === 200) {
+      toast.success('Resource was already in this collection.');
+    } else {
+      toast.success('Resource created and added.');
     }
+
+    setShowAddModal(false);
   };
 
   const handleSaveCollection = async (payload) => {
@@ -527,7 +496,6 @@ export default function CollectionDetail() {
 
       {showAddModal && (
         <AddItemModal
-          resources={resources}
           existingResourceIds={existingResourceIds}
           itemStatuses={itemStatuses}
           isStatusRequired={isStatusRequired}

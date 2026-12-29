@@ -1,75 +1,45 @@
 import { Link } from 'react-router-dom';
-import { FolderOpen, Loader2 } from 'lucide-react';
+import { FolderOpen } from 'lucide-react';
 import CollectionCard from '../components/collections/CollectionCard.jsx';
-import PublicListErrorState from '../components/PublicListErrorState.jsx';
-import { usePublicCollections } from '../hooks/useCollections.js';
+import CursorListFilters from '../components/CursorListFilters.jsx';
+import CursorListResults from '../components/CursorListResults.jsx';
+import { useCursorList } from '../hooks/useCursorList.js';
 import { usePageSeo } from '../hooks/usePageSeo.js';
 import { PUBLIC_ROUTES } from '../utilis/seo.js';
 
 export default function PublicCollections() {
   usePageSeo(PUBLIC_ROUTES.publicCollections);
-
-  const { data: collections = [], isLoading, isError, refetch, isFetching } = usePublicCollections();
-
-  if (isLoading) {
-    return (
-      <div className="min-h-screen bg-stone-50 flex items-center justify-center">
-        <Loader2 className="w-10 h-10 text-slate-700 animate-spin" />
-      </div>
-    );
-  }
+  const state = useCursorList('collections');
 
   return (
     <div className="min-h-screen bg-stone-50">
       <div className="bg-white border-b border-stone-200">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-5 sm:py-8">
-          <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-            <div className="min-w-0">
-              <h1 className="text-2xl sm:text-3xl font-bold text-stone-900" style={{ fontFamily: 'var(--font-display)' }}>
-                Public Collections
-              </h1>
-              <p className="text-stone-600 mt-1 text-sm sm:text-base">Discover curated resource lists shared by the community.</p>
-            </div>
-            {isFetching && !isLoading && (
-              <span className="text-xs text-stone-500 inline-flex items-center gap-1">
-                <Loader2 className="w-3.5 h-3.5 animate-spin" /> Refreshing
-              </span>
-            )}
-          </div>
+          <h1 className="text-2xl sm:text-3xl font-bold text-stone-900" style={{ fontFamily: 'var(--font-display)' }}>Public Collections</h1>
+          <p className="text-stone-600 mt-1 text-sm sm:text-base">Discover curated resource lists shared by the community.</p>
         </div>
       </div>
-
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-5 sm:py-8">
-        {isError ? (
-          <PublicListErrorState
-            title="Unable to load public collections"
-            description="We couldn't load the public collections right now. Please try again."
-            onRetry={() => refetch()}
-            isRetrying={isFetching}
-          />
-        ) : collections.length === 0 ? (
-          <div className="text-center py-12 sm:py-16 px-4 bg-white rounded-xl border border-stone-200">
-            <div className="w-16 h-16 bg-stone-100 rounded-full flex items-center justify-center mx-auto mb-4">
-              <FolderOpen className="w-8 h-8 text-stone-400" />
+        <CursorListFilters state={state} searchLabel="Search collection names and descriptions..." />
+        <CursorListResults
+          state={state}
+          entity="collections"
+          className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-4 sm:gap-6 items-start"
+          getKey={(collection) => collection.id}
+          renderItem={(collection) => <CollectionCard collection={collection} showOwner />}
+          empty={
+            <div className="text-center py-12 sm:py-16 px-4 bg-white rounded-xl border border-stone-200">
+              <div className="w-16 h-16 bg-stone-100 rounded-full flex items-center justify-center mx-auto mb-4">
+                <FolderOpen className="w-8 h-8 text-stone-400" />
+              </div>
+              <h3 className="text-lg font-semibold text-stone-900 mb-2">No public collections yet</h3>
+              <p className="text-stone-600 max-w-md mx-auto">When users share collections publicly, they will appear here.</p>
             </div>
-            <h3 className="text-lg font-semibold text-stone-900 mb-2">No public collections yet</h3>
-            <p className="text-stone-600 max-w-md mx-auto">
-              When users share collections publicly, they will appear here.
-            </p>
-          </div>
-        ) : (
-          <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-4 sm:gap-6 items-start">
-            {collections.map((collection) => (
-              <CollectionCard key={collection.id} collection={collection} showOwner />
-            ))}
-          </div>
-        )}
-
+          }
+        />
         <p className="mt-8 text-center text-sm text-stone-500">
           Manage your own lists on{' '}
-          <Link to="/collections" className="text-slate-700 hover:underline font-medium">
-            My Collections
-          </Link>
+          <Link to="/collections" className="text-slate-700 hover:underline font-medium">My Collections</Link>
         </p>
       </div>
     </div>
